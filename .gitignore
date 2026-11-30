@@ -50,4 +50,4 @@ tools/
 
 # Base de datos / Dumps
 *.sql
-.aider*
+.aider*CONTEXTO_LOCAL.md
