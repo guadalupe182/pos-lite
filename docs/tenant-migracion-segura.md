@@ -1,0 +1,11 @@
+-- Migración tenant pos-lite (revisar/backfill manual antes de producción; NO ejecutar a ciegas)
+-- 1) Agregar tenant_id nullable en branch/category/product/sale si ddl-auto no lo hizo.
+-- 2) Backfill SOLO con mapeo verificado por negocio; nunca asignar históricos a un tenant arbitrario.
+--    Filas con tenant_id NULL quedan inaccesibles por API hasta completar backfill.
+-- 3) Reemplazar uniques globales por compuestos: product(tenant_id,barcode), category(tenant_id,name).
+-- 4) Tras backfill completo y conteos en cero de NULL, evaluar NOT NULL en ventana de mantenimiento.
+-- Ejemplo de verificación (solo lectura):
+-- SELECT 'product' t, count(*) FROM product WHERE tenant_id IS NULL
+-- UNION ALL SELECT 'branch', count(*) FROM branch WHERE tenant_id IS NULL
+-- UNION ALL SELECT 'category', count(*) FROM category WHERE tenant_id IS NULL
+-- UNION ALL SELECT 'sale', count(*) FROM sale WHERE tenant_id IS NULL;
