@@ -26,7 +26,7 @@ spring:
     password: ${DATABASE_PASSWORD:pos_password_segura}
   sql:
     init:
-      mode: always
+      mode: ${SQL_INIT_MODE:never}
   jpa:
     defer-datasource-initialization: true
     hibernate:
