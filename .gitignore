@@ -51,3 +51,11 @@ tools/
 # Base de datos / Dumps
 *.sql
 .aider*
+# Secretos: nunca versionar .env reales; el ejemplo si (solo nombres)
+.env
+.env.*
+!.env.example
+!**/.env.example
+*.pem
+*.key
+*.p12
