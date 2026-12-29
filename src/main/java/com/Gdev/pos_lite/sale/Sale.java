@@ -18,6 +18,9 @@ public class Sale {
     @Column(nullable = false)
     private Instant saleDate = Instant.now();
 
+    @Column(name = "tenant_id", length = 120)
+    private String tenantId;
+
     @ManyToOne
     @JoinColumn(name = "user_id")
     private User user;
@@ -119,6 +122,8 @@ public class Sale {
         this.cashChange = cashChange;
     }
 
+    public String getTenantId() { return tenantId; }
+    public void setTenantId(String tenantId) { this.tenantId = tenantId; }
     public Long getId() {
         return id;
     }

@@ -8,7 +8,7 @@ import java.util.List;
 
 public interface SaleRepository extends JpaRepository<Sale, Long> {
 
-    List<Sale> findBySaleDateBetween(Instant from, Instant to);
+    List<Sale> findByTenantIdAndSaleDateBetween(String tenantId, Instant from, Instant to);
 
     @Query("SELECT COALESCE(SUM(s.total), 0) FROM Sale s WHERE s.saleDate BETWEEN :start AND :end")
     Double getTotalSalesBetween(@Param("start") Instant start, @Param("end") Instant end);

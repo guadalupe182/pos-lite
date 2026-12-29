@@ -15,7 +15,7 @@ ProductAdjustDto(// Modo A
 String op, // Modo B
 Integer qty, // Alta rápida opcional
 Integer delta, // Alta rápida opcional
-String reason, String name, Long categoryId, String categoryName, BigDecimal price, Integer minStock) {
+String reason, String name, Long branchId, Long categoryId, String categoryName, BigDecimal price, Integer minStock) {
 
     @AssertTrue(message = "Proveer (op y qty) o delta, pero no ambos")
     public boolean isModeValid() {

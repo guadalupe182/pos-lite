@@ -31,7 +31,7 @@ public class NotificationService {
     @Transactional
     public void checkLowStockAndCash() {
         // 1. Verificar stock bajo
-        List<Product> lowStockProducts = productRepository.findLowStock(null);
+        List<Product> lowStockProducts = productRepository.findLowStockAllTenantsInternal();
         for (Product product : lowStockProducts) {
             String message = "Producto '" + product.getName() + "' tiene stock bajo: " + product.getStock() + " unidades.";
             createNotification("STOCK_LOW", message);

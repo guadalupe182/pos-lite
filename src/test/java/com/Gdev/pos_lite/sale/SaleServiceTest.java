@@ -82,7 +82,7 @@ class SaleServiceTest {
         when(cashSessionService.getCurrentOpenSessionForUser(SELLER_EMAIL))
                 .thenReturn(new CashSession(0.0, SELLER_EMAIL));
         when(userRepository.findByEmailIgnoreCase(SELLER_EMAIL)).thenReturn(Optional.of(seller));
-        when(productRepository.findById(1L)).thenReturn(Optional.of(product));
+        when(productRepository.findByIdAndTenantId(1L, "tenant-a")).thenReturn(Optional.of(product));
         lenient().when(productRepository.save(product)).thenReturn(product);
     }
 
@@ -96,7 +96,7 @@ class SaleServiceTest {
                 .thenAnswer(invocation -> invocation.getArgument(0));
         stubSaleSave();
 
-        Sale sale = saleService.registerSale(request, SELLER_EMAIL, true);
+        Sale sale = saleService.registerSale(request, SELLER_EMAIL, true, "tenant-a");
 
         assertThat(sale.getPointsEarned()).isEqualTo(2);
         assertThat(sale.getCustomerEmail()).isEqualTo(CUSTOMER_EMAIL);
@@ -111,7 +111,7 @@ class SaleServiceTest {
         product.setPrice(new BigDecimal("100.00"));
         stubSaleSave();
 
-        Sale sale = saleService.registerSale(request(null, null), SELLER_EMAIL, true);
+        Sale sale = saleService.registerSale(request(null, null), SELLER_EMAIL, true, "tenant-a");
 
         assertThat(sale.getPointsEarned()).isZero();
         assertThat(sale.getCustomerEmail()).isNull();
@@ -123,7 +123,7 @@ class SaleServiceTest {
         product.setPrice(new BigDecimal("100.00"));
         stubSaleSave();
 
-        Sale sale = saleService.registerSale(request(CUSTOMER_EMAIL, null), SELLER_EMAIL, false);
+        Sale sale = saleService.registerSale(request(CUSTOMER_EMAIL, null), SELLER_EMAIL, false, "tenant-a");
 
         assertThat(sale.getPointsEarned()).isZero();
         verifyNoInteractions(loyaltyAccountRepository);
@@ -141,7 +141,7 @@ class SaleServiceTest {
         when(loyaltyAccountRepository.save(account)).thenReturn(account);
         stubSaleSave();
 
-        Sale sale = saleService.registerSale(request, SELLER_EMAIL, true);
+        Sale sale = saleService.registerSale(request, SELLER_EMAIL, true, "tenant-a");
 
         assertThat(sale.getLoyaltyDiscount()).isEqualTo(20.0);
         assertThat(sale.getTotal()).isEqualTo(80.0);
@@ -160,7 +160,7 @@ class SaleServiceTest {
                 .thenReturn(Optional.of(account));
 
         assertThatIllegalArgumentException()
-                .isThrownBy(() -> saleService.registerSale(request(CUSTOMER_EMAIL, 6L), SELLER_EMAIL, true))
+                .isThrownBy(() -> saleService.registerSale(request(CUSTOMER_EMAIL, 6L), SELLER_EMAIL, true, "tenant-a"))
                 .withMessage("Saldo de puntos insuficiente");
 
         assertThat(account.getPointsBalance()).isEqualTo(5);
@@ -176,7 +176,7 @@ class SaleServiceTest {
                 .thenReturn(Optional.of(account));
 
         assertThatIllegalArgumentException()
-                .isThrownBy(() -> saleService.registerSale(request(CUSTOMER_EMAIL, 51L), SELLER_EMAIL, true))
+                .isThrownBy(() -> saleService.registerSale(request(CUSTOMER_EMAIL, 51L), SELLER_EMAIL, true, "tenant-a"))
                 .withMessage("El descuento no puede ser mayor al total de la venta");
 
         assertThat(account.getPointsBalance()).isEqualTo(100);
@@ -191,7 +191,7 @@ class SaleServiceTest {
         product.setMinStock(5);
         stubSaleSave();
 
-        Sale sale = saleService.registerSale(request(CUSTOMER_EMAIL, null), SELLER_EMAIL, false);
+        Sale sale = saleService.registerSale(request(CUSTOMER_EMAIL, null), SELLER_EMAIL, false, "tenant-a");
 
         assertThat(product.getStock()).isEqualTo(99);
         verify(productRepository).save(product);
@@ -203,7 +203,7 @@ class SaleServiceTest {
         product.setStock(0);
 
         assertThatIllegalArgumentException()
-                .isThrownBy(() -> saleService.registerSale(request(CUSTOMER_EMAIL, null), SELLER_EMAIL, false))
+                .isThrownBy(() -> saleService.registerSale(request(CUSTOMER_EMAIL, null), SELLER_EMAIL, false, "tenant-a"))
                 .withMessage("Stock insuficiente para producto: Producto");
 
         assertThat(product.getStock()).isZero();

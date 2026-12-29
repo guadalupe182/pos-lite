@@ -59,12 +59,12 @@ public class SaleService {
     }
 
     @Transactional
-    public Sale registerSale(SaleRequest request, String userEmail) {
-        return registerSale(request, userEmail, false);
+    public Sale registerSale(SaleRequest request, String userEmail, String tenantId) {
+        return registerSale(request, userEmail, false, tenantId);
     }
 
     @Transactional
-    public Sale registerSale(SaleRequest request, String userEmail, boolean loyaltyEnabled) {
+    public Sale registerSale(SaleRequest request, String userEmail, boolean loyaltyEnabled, String tenantId) {
         long pointsToRedeem = request.getPointsToRedeem() == null ? 0 : request.getPointsToRedeem();
         String customerEmail = normalizeEmail(request.getCustomerEmail());
         validateRedemptionRequest(pointsToRedeem, customerEmail, loyaltyEnabled);
@@ -82,10 +82,11 @@ public class SaleService {
         sale.setCashSession(currentSession);
         sale.setSaleDate(Instant.now());
         sale.setCustomerEmail(customerEmail);
+        sale.setTenantId(tenantId);
 
         double total = 0.0;
         for (SaleItemRequest itemReq : request.getItems()) {
-            Product product = productRepository.findById(itemReq.getProductId())
+            Product product = productRepository.findByIdAndTenantId(itemReq.getProductId(), tenantId)
                     .orElseThrow(() -> new IllegalArgumentException("Producto no encontrado: " + itemReq.getProductId()));
 
             if (product.getStock() < itemReq.getQuantity()) {
@@ -249,12 +250,12 @@ public class SaleService {
         return email.trim().toLowerCase();
     }
 
-    public List<Sale> getSalesBetween(Instant from, Instant to) {
-        return saleRepository.findBySaleDateBetween(from, to);
+    public List<Sale> getSalesBetween(Instant from, Instant to, String tenantId) {
+        return saleRepository.findByTenantIdAndSaleDateBetween(tenantId, from, to);
     }
 
-    public List<InventoryReportDto> getInventoryReport() {
-        List<Product> products = productRepository.findAll(Sort.by("id").ascending());
+    public List<InventoryReportDto> getInventoryReport(String tenantId) {
+        List<Product> products = productRepository.findByTenantIdOrderByIdAsc(tenantId);
         return products.stream()
                 .map(p -> new InventoryReportDto(
                         p.getId(),
