@@ -1,5 +1,6 @@
 package com.Gdev.pos_lite.security;
 
+import com.Gdev.pos_lite.user.Role;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.JwtException;
 import org.springframework.beans.factory.annotation.Value;
@@ -32,6 +33,7 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -40,6 +42,9 @@ import java.util.stream.Collectors;
 @EnableWebSecurity
 @EnableMethodSecurity
 public class SecurityConfig {
+
+    /** Features conocidas; cualquier otro valor del claim se descarta (nunca ROLE_*). */
+    private static final Set<String> ALLOWED_FEATURES = Set.of("FIT", "STYLE", "LOYALTY", "MULTI_CASH");
 
     private final JwtService jwtService;
 
@@ -123,11 +128,26 @@ public class SecurityConfig {
         JwtAuthenticationConverter authenticationConverter = new JwtAuthenticationConverter();
         authenticationConverter.setJwtGrantedAuthoritiesConverter(jwt -> {
             Set<GrantedAuthority> authorities = new HashSet<>();
-            readClaimValues(jwt.getClaims().get("roles")).forEach(role ->
-                    authorities.add(new SimpleGrantedAuthority(
-                            role.startsWith("ROLE_") ? role : "ROLE_" + role)));
-            readClaimValues(jwt.getClaims().get("features")).forEach(feature ->
-                    authorities.add(new SimpleGrantedAuthority(feature)));
+            // Roles derivados solo del JWT autenticado y acotados al enum real:
+            // un claim inventado (SUPERADMIN) no concede authority alguna.
+            readClaimValues(jwt.getClaims().get("roles")).forEach(role -> {
+                String normalized = role.trim().toUpperCase(Locale.ROOT);
+                if (normalized.startsWith("ROLE_")) {
+                    normalized = normalized.substring("ROLE_".length());
+                }
+                try {
+                    authorities.add(new SimpleGrantedAuthority("ROLE_" + Role.valueOf(normalized).name()));
+                } catch (IllegalArgumentException unknownRole) {
+                    // Rol desconocido: se ignora, no se concede.
+                }
+            });
+            // Features acotadas a la allowlist: un feature "ROLE_ADMIN" no escala privilegios.
+            readClaimValues(jwt.getClaims().get("features")).forEach(feature -> {
+                String normalized = feature.trim().toUpperCase(Locale.ROOT);
+                if (ALLOWED_FEATURES.contains(normalized)) {
+                    authorities.add(new SimpleGrantedAuthority(normalized));
+                }
+            });
 
             Object loyaltyFlag = jwt.getClaims().get("LOYALTY");
             if ((loyaltyFlag instanceof Boolean enabled && enabled)
@@ -141,7 +161,7 @@ public class SecurityConfig {
 
     private List<String> readClaimValues(Object claim) {
         if (claim instanceof Collection<?> values) {
-            return values.stream().map(Object::toString).toList();
+            return values.stream().filter(v -> v != null).map(Object::toString).toList();
         }
         if (claim instanceof String value) {
             return Arrays.stream(value.split(",")).map(String::trim).filter(v -> !v.isEmpty()).toList();

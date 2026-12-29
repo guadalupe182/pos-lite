@@ -10,6 +10,8 @@ import com.Gdev.pos_lite.user.UserRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -60,7 +62,8 @@ public class AuthService {
         u.setPassword(passwordEncoder.encode(password));
         Set<Role> roles = Set.of(Role.USER);
         String invite = req.getAdminInviteCode() == null ? "" : req.getAdminInviteCode().trim();
-        if (!adminInviteCode.isBlank() && invite.equals(adminInviteCode)) {
+        if (!adminInviteCode.isBlank() && MessageDigest.isEqual(
+                invite.getBytes(StandardCharsets.UTF_8), adminInviteCode.getBytes(StandardCharsets.UTF_8))) {
             roles = Set.of(Role.ADMIN);
         }
         u.setRoles(roles);
