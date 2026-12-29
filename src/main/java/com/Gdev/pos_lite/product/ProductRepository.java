@@ -7,26 +7,16 @@ import org.springframework.data.repository.query.Param;
 import java.util.*;
 
 public interface ProductRepository extends JpaRepository<Product, Long> {
-
-    Optional<Product> findByBarcode(String barcode);
-
-    // Para listar con categoría cargada (evita N+1 y problemas de proxy)
-    @Query("select p from Product p join fetch p.category")
-    List<Product> findAllWithCategory(Sort sort);
-
-    default List<Product> findAllWithCategory() {
-        return findAllWithCategory(Sort.by("id").ascending());
-    }
-
-    // Low stock: si threshold es NULL usa minStock; si viene valor usa threshold
+    Optional<Product> findByIdAndTenantId(Long id, String tenantId);
+    Optional<Product> findByBarcodeAndTenantId(String barcode, String tenantId);
+    @Query("select p from Product p join fetch p.category where p.tenantId = :tenantId")
+    List<Product> findAllWithCategoryByTenantId(@Param("tenantId") String tenantId, Sort sort);
     @Query("""
          select p from Product p join fetch p.category
-        where (:t is null and p.stock < p.minStock)
-           or (:t is not null and p.stock < :t)
+        where p.tenantId = :tenantId and ((:t is null and p.stock < p.minStock) or (:t is not null and p.stock < :t))
         """)
-    List<Product> findLowStock(@Param("t") Integer threshold);
-
-    // Para ajustes concurrentes por código
+    List<Product> findLowStockByTenantId(@Param("tenantId") String tenantId, @Param("t") Integer threshold);
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    Optional<Product> findWithLockByBarcode(String barcode);
+    @Query("select p from Product p where p.barcode = :barcode and p.tenantId = :tenantId")
+    Optional<Product> findWithLockByBarcodeAndTenantId(@Param("barcode") String barcode, @Param("tenantId") String tenantId);
 }
