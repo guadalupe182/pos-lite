@@ -12,7 +12,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/notifications")
-@PreAuthorize("isAuthenticated()")
+@PreAuthorize("hasAnyRole('ADMIN','MANAGER','CASHIER','USER')")
 @Tag(name = "Notification", description = "Endpoints para la gestión de notification")
 public class NotificationController {
 
