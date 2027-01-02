@@ -65,6 +65,13 @@ public class SaleService {
 
     @Transactional
     public Sale registerSale(SaleRequest request, String userEmail, boolean loyaltyEnabled, String tenantId) {
+        String clientSaleId = normalizeClientSaleId(request.getClientSaleId());
+        if (clientSaleId != null) {
+            var existing = saleRepository.findByTenantIdAndClientSaleId(tenantId, clientSaleId);
+            if (existing.isPresent()) {
+                return existing.get();
+            }
+        }
         long pointsToRedeem = request.getPointsToRedeem() == null ? 0 : request.getPointsToRedeem();
         String customerEmail = normalizeEmail(request.getCustomerEmail());
         validateRedemptionRequest(pointsToRedeem, customerEmail, loyaltyEnabled);
@@ -80,7 +87,8 @@ public class SaleService {
         Sale sale = new Sale();
         sale.setUser(user);
         sale.setCashSession(currentSession);
-        sale.setSaleDate(Instant.now());
+        sale.setSaleDate(request.getSoldAt() != null ? request.getSoldAt() : Instant.now());
+        sale.setClientSaleId(clientSaleId);
         sale.setCustomerEmail(customerEmail);
         sale.setTenantId(tenantId);
 
@@ -90,11 +98,16 @@ public class SaleService {
                     .orElseThrow(() -> new IllegalArgumentException("Producto no encontrado: " + itemReq.getProductId()));
 
             if (product.getStock() < itemReq.getQuantity()) {
-                throw new IllegalArgumentException("Stock insuficiente para producto: " + product.getName());
+                if (clientSaleId == null) {
+                    throw new IllegalArgumentException("Stock insuficiente para producto: " + product.getName());
+                }
+                // Venta offline ya cobrada: no se rechaza en silencio al sincronizar.
+                // Queda marcada para revisión; política configurable pendiente de decisión.
+                sale.setStockReviewRequired(true);
             }
 
-            // Descontar stock
-            int newStock = product.getStock() - itemReq.getQuantity();
+            // Descontar stock (piso 0 en offline con revisión)
+            int newStock = Math.max(0, product.getStock() - itemReq.getQuantity());
             product.setStock(newStock);
 
             // Notificar si el stock queda bajo el mínimo
@@ -241,6 +254,17 @@ public class SaleService {
                     account.setCustomerEmail(customerEmail);
                     return account;
                 });
+    }
+
+    private String normalizeClientSaleId(String clientSaleId) {
+        if (clientSaleId == null || clientSaleId.isBlank()) {
+            return null;
+        }
+        try {
+            return java.util.UUID.fromString(clientSaleId.trim()).toString();
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("clientSaleId debe ser un UUID válido");
+        }
     }
 
     private String normalizeEmail(String email) {

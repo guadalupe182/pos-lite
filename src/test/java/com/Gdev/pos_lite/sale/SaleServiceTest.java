@@ -211,6 +211,43 @@ class SaleServiceTest {
         verify(saleRepository, never()).save(any(Sale.class));
     }
 
+    @Test
+    void replayOfflineDevuelveExistenteSinRedescontarStock() {
+        product.setPrice(new BigDecimal("100.00"));
+        product.setStock(10);
+        Sale existing = new Sale();
+        existing.setClientSaleId("123e4567-e89b-12d3-a456-426614174000");
+        SaleRequest request = request(null, null);
+        request.setClientSaleId(existing.getClientSaleId());
+        when(saleRepository.findByTenantIdAndClientSaleId("tenant-a", existing.getClientSaleId()))
+                .thenReturn(Optional.of(existing));
+
+        Sale sale = saleService.registerSale(request, SELLER_EMAIL, false, "tenant-a");
+
+        assertThat(sale).isSameAs(existing);
+        assertThat(product.getStock()).isEqualTo(10);
+        verify(productRepository, never()).save(any(Product.class));
+        verify(saleRepository, never()).save(any(Sale.class));
+    }
+
+    @Test
+    void ventaOfflineSinStockSeMarcaRevisionYNoSeRechaza() {
+        product.setPrice(new BigDecimal("100.00"));
+        product.setStock(0);
+        SaleRequest request = request(null, null);
+        request.setClientSaleId("123e4567-e89b-12d3-a456-426614174001");
+        request.setSoldAt(java.time.Instant.parse("2027-01-01T12:00:00Z"));
+        when(saleRepository.findByTenantIdAndClientSaleId("tenant-a", request.getClientSaleId()))
+                .thenReturn(Optional.empty());
+        stubSaleSave();
+
+        Sale sale = saleService.registerSale(request, SELLER_EMAIL, false, "tenant-a");
+
+        assertThat(sale.isStockReviewRequired()).isTrue();
+        assertThat(sale.getSaleDate()).isEqualTo(request.getSoldAt());
+        assertThat(product.getStock()).isZero();
+    }
+
     private SaleRequest request(String customerEmail, Long pointsToRedeem) {
         SaleItemRequest item = new SaleItemRequest();
         item.setProductId(1L);
