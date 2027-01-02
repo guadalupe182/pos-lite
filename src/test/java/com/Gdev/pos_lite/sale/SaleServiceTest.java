@@ -79,10 +79,10 @@ class SaleServiceTest {
                 .minStock(0)
                 .build();
 
-        when(cashSessionService.getCurrentOpenSessionForUser(SELLER_EMAIL))
+        lenient().when(cashSessionService.getCurrentOpenSessionForUser(SELLER_EMAIL))
                 .thenReturn(new CashSession(0.0, SELLER_EMAIL));
-        when(userRepository.findByEmailIgnoreCase(SELLER_EMAIL)).thenReturn(Optional.of(seller));
-        when(productRepository.findByIdAndTenantId(1L, "tenant-a")).thenReturn(Optional.of(product));
+        lenient().when(userRepository.findByEmailIgnoreCase(SELLER_EMAIL)).thenReturn(Optional.of(seller));
+        lenient().when(productRepository.findByIdAndTenantId(1L, "tenant-a")).thenReturn(Optional.of(product));
         lenient().when(productRepository.save(product)).thenReturn(product);
     }
 
