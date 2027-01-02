@@ -49,6 +49,28 @@ class SecurityConfigTest {
         assertThat(authorities(authentication)).containsExactly("ROLE_USER");
     }
 
+    @Test
+    void descartaRolesInventadosYFeaturesQueEscalanPrivilegios() {
+        Jwt jwt = jwt(Map.of(
+                "roles", List.of("SUPERADMIN", "ROLE_ROOT", "manager"),
+                "features", List.of("ROLE_ADMIN", "FIT", "inventada")));
+
+        AbstractAuthenticationToken authentication = securityConfig.jwtAuthenticationConverter().convert(jwt);
+
+        assertThat(authentication).isNotNull();
+        assertThat(authorities(authentication)).containsExactlyInAnyOrder("ROLE_MANAGER", "FIT");
+    }
+
+    @Test
+    void tokenSinRolConocidoNoRecibeAuthorities() {
+        Jwt jwt = jwt(Map.of("roles", List.of("SUPERADMIN"), "features", List.of("ROLE_ADMIN")));
+
+        AbstractAuthenticationToken authentication = securityConfig.jwtAuthenticationConverter().convert(jwt);
+
+        assertThat(authentication).isNotNull();
+        assertThat(authorities(authentication)).isEmpty();
+    }
+
     private Jwt jwt(Map<String, Object> claims) {
         return Jwt.withTokenValue("token")
                 .header("alg", "HS256")

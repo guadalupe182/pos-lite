@@ -1,0 +1,19 @@
+title = "pos-lite gitleaks"
+
+[extend]
+useDefault = true
+
+# Allowlist TEMPORAL de commits con hallazgos historicos ya identificados
+# (scan 2026-12-29, issue #57): ejemplos curl con credenciales genericas en
+# README y un jwt.secret historico corto. La config actual usa placeholders
+# de env. Esto no cierra el issue: falta cambiar la contrasena admin del
+# hash en data.sql y decidir reescritura de historial. Solo evita que CI
+# grite por lo ya conocido; cualquier secreto en un commit nuevo falla.
+# No agregar commits aqui sin issue que documente regla/ruta y rotacion.
+[allowlist]
+description = "Hallazgos historicos conocidos (issue #57)"
+commits = [
+  "2d4ef07c19d6061aed075001d5bb6a65bf55bfe3",
+  "602f48ea0f158523e41d985b3b10cb966a3372c2",
+  "d9586b681843c610b533838e0f99a4a9a8df313f",
+]

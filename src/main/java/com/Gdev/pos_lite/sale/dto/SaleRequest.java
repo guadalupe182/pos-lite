@@ -1,6 +1,7 @@
 package com.Gdev.pos_lite.sale.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import java.time.Instant;
 import java.util.List;
 
 @Schema(description = "DTO para SaleRequest")
@@ -24,6 +25,12 @@ public class SaleRequest {
 
     @Schema(description = "Puntos a canjear; cada punto equivale a $1.00 MXN de descuento", example = "20")
     private Long pointsToRedeem;
+
+    @Schema(description = "UUID generado por el cliente para idempotencia offline")
+    private String clientSaleId;
+
+    @Schema(description = "Momento real de la venta offline (ISO-8601)")
+    private Instant soldAt;
 
     // Getters y Setters
     public List<SaleItemRequest> getItems() {
@@ -66,6 +73,10 @@ public class SaleRequest {
         this.paymentMethod = paymentMethod;
     }
 
+    public String getClientSaleId() { return clientSaleId; }
+    public void setClientSaleId(String clientSaleId) { this.clientSaleId = clientSaleId; }
+    public Instant getSoldAt() { return soldAt; }
+    public void setSoldAt(Instant soldAt) { this.soldAt = soldAt; }
     public Long getPointsToRedeem() {
         return pointsToRedeem;
     }

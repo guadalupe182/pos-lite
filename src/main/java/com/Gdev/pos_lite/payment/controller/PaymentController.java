@@ -1,5 +1,6 @@
 package com.Gdev.pos_lite.payment.controller;
 
+import com.Gdev.pos_lite.security.TenantContext;
 import com.mercadopago.MercadoPagoConfig;
 import com.mercadopago.client.preference.PreferenceBackUrlsRequest;
 import com.mercadopago.client.preference.PreferenceClient;
@@ -13,12 +14,16 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.Map;
 
 @RestController
 @RequestMapping("/api/payments")
+@PreAuthorize("hasAnyRole('ADMIN','MANAGER','CASHIER','USER')")
 @Tag(name = "Payment", description = "Endpoints para la gestión de payment")
 public class PaymentController {
 
@@ -28,10 +33,15 @@ public class PaymentController {
     @PostMapping("/create-preference")
     @Operation(summary = "createPreference", description = "Endpoint para createpreference")
     @ApiResponses(value = { @ApiResponse(responseCode = "200", description = "Preferencia creada"), @ApiResponse(responseCode = "400", description = "Solicitud inválida"), @ApiResponse(responseCode = "500", description = "Error interno") })
-    public ResponseEntity<Map<String, String>> createPreference(@RequestBody Map<String, Object> payload) {
+    public ResponseEntity<Map<String, String>> createPreference(@RequestBody Map<String, Object> payload, @AuthenticationPrincipal Jwt jwt) {
+        // Solo un usuario con tenant (licencia activa) puede crear preferencias de pago.
+        TenantContext.requireTenantId(jwt);
         try {
             @SuppressWarnings("unchecked")
             List<Map<String, Object>> itemsList = (List<Map<String, Object>>) payload.get("items");
+            if (itemsList == null || itemsList.isEmpty()) {
+                return ResponseEntity.badRequest().build();
+            }
             String customerEmail = (String) payload.get("customerEmail");
             MercadoPagoConfig.setAccessToken(accessToken);
 

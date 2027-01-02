@@ -8,7 +8,6 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 import org.springframework.web.bind.annotation.*;
 import java.time.Duration;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -64,15 +63,14 @@ public class AuthController {
             return ResponseEntity.status(401).build();
         }
         String email = jwtAuth.getToken().getSubject();
-        Object rolesClaim = jwtAuth.getToken().getClaims().get("roles");
+        // Roles desde las authorities ya validadas (allowlist), no del claim crudo.
         Set<String> roles = new HashSet<>();
-        if (rolesClaim instanceof List) {
-            for (Object role : (List<?>) rolesClaim) {
-                roles.add(role.toString());
+        jwtAuth.getAuthorities().forEach(authority -> {
+            String value = authority.getAuthority();
+            if (value != null && value.startsWith("ROLE_")) {
+                roles.add(value.substring("ROLE_".length()));
             }
-        } else if (rolesClaim instanceof String) {
-            roles.add((String) rolesClaim);
-        }
+        });
         return ResponseEntity.ok(Map.of("email", email, "roles", roles));
     }
 

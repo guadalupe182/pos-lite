@@ -1,6 +1,9 @@
 package com.Gdev.pos_lite.sale;
 
 import com.Gdev.pos_lite.email.EmailService;
+import com.Gdev.pos_lite.security.TenantContext;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import com.Gdev.pos_lite.sale.dto.InventoryReportDto;
 import com.Gdev.pos_lite.sale.dto.SaleRequest;
 import com.Gdev.pos_lite.sale.dto.SaleResponse;
@@ -10,6 +13,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
@@ -33,10 +37,11 @@ public class SaleController {
     }
 
     @PostMapping
+    @PreAuthorize("hasAnyRole('ADMIN','MANAGER','CASHIER','USER')")
     @Operation(summary = "createSale", description = "Registra una nueva venta en el sistema")
     public ResponseEntity<SaleResponse> createSale(
             @RequestBody SaleRequest request, 
-            Authentication authentication, 
+            Authentication authentication, @AuthenticationPrincipal Jwt jwt, 
             @RequestParam(required = false, defaultValue = "MERCADOPAGO") String paymentMethod) {
         
         // 1. Obtener datos del usuario autenticado y del cliente
@@ -53,7 +58,7 @@ public class SaleController {
                 .anyMatch(authority -> "LOYALTY".equals(authority.getAuthority()));
 
         // 3. Registrar la venta (incluye la lógica transaccional de stock)
-        Sale sale = saleService.registerSale(request, userEmail, loyaltyEnabled);
+        Sale sale = saleService.registerSale(request, userEmail, loyaltyEnabled, TenantContext.requireTenantId(jwt));
             
         // 4. RESILIENCIA: Aislamiento de fallos. 
         // Si el servicio de correo falla, la transacción de la venta no se revierte.
@@ -76,19 +81,21 @@ public class SaleController {
     }
 
     @GetMapping("/report")
+    @PreAuthorize("hasAnyRole('ADMIN','MANAGER')")
     @Operation(summary = "getSalesReport", description = "Obtiene el reporte de ventas en un rango de fechas")
     public ResponseEntity<List<SaleResponse>> getSalesReport(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant from, 
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant to) {
-        List<Sale> sales = saleService.getSalesBetween(from, to);
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant to, @AuthenticationPrincipal Jwt jwt) {
+        List<Sale> sales = saleService.getSalesBetween(from, to, TenantContext.requireTenantId(jwt));
         List<SaleResponse> responses = sales.stream().map(this::mapToResponse).collect(Collectors.toList());
         return ResponseEntity.ok(responses);
     }
 
     @GetMapping("/inventory-report")
+    @PreAuthorize("hasAnyRole('ADMIN','MANAGER')")
     @Operation(summary = "getInventoryReport", description = "Obtiene el reporte actualizado del inventario")
-    public ResponseEntity<List<InventoryReportDto>> getInventoryReport() {
-        return ResponseEntity.ok(saleService.getInventoryReport());
+    public ResponseEntity<List<InventoryReportDto>> getInventoryReport(@AuthenticationPrincipal Jwt jwt) {
+        return ResponseEntity.ok(saleService.getInventoryReport(TenantContext.requireTenantId(jwt)));
     }
 
     private SaleResponse mapToResponse(Sale sale) {

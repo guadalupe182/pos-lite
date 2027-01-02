@@ -22,6 +22,9 @@ public class Branch {
     @Column(nullable = false)
     private String name;
 
+    @Column(name = "tenant_id", length = 120)
+    private String tenantId;
+
     @Column(nullable = false)
     private String address;
 

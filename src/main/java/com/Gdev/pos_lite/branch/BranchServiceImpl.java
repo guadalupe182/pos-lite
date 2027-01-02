@@ -7,7 +7,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.NoSuchElementException;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 @Service
 @RequiredArgsConstructor
@@ -16,27 +17,28 @@ public class BranchServiceImpl implements BranchService {
     private final BranchRepository branchRepository;
 
     @Override
-    public List<BranchResponse> findAll() {
-        return branchRepository.findByActiveTrue().stream()
+    public List<BranchResponse> findAll(String tenantId) {
+        return branchRepository.findByTenantIdAndActiveTrueOrderByIdAsc(tenantId).stream()
                 .map(this::mapToResponse)
                 .toList();
     }
 
     @Override
-    public BranchResponse findById(Long id) {
-        return branchRepository.findById(id)
+    public BranchResponse findById(Long id, String tenantId) {
+        return branchRepository.findByIdAndTenantId(id, tenantId)
                 .map(this::mapToResponse)
-                .orElseThrow(() -> new NoSuchElementException("Branch not found with id: " + id));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Branch not found"));
     }
 
     @Override
     @Transactional
-    public BranchResponse create(BranchRequest request) {
+    public BranchResponse create(BranchRequest request, String tenantId) {
         Branch branch = Branch.builder()
                 .name(request.name())
                 .address(request.address())
                 .phone(request.phone())
                 .active(true)
+                .tenantId(tenantId)
                 .build();
         
         Branch savedBranch = branchRepository.save(branch);
@@ -45,9 +47,9 @@ public class BranchServiceImpl implements BranchService {
 
     @Override
     @Transactional
-    public BranchResponse update(Long id, BranchRequest request) {
-        Branch branch = branchRepository.findById(id)
-                .orElseThrow(() -> new NoSuchElementException("Branch not found with id: " + id));
+    public BranchResponse update(Long id, BranchRequest request, String tenantId) {
+        Branch branch = branchRepository.findByIdAndTenantId(id, tenantId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Branch not found"));
         
         branch.setName(request.name());
         branch.setAddress(request.address());
@@ -59,9 +61,9 @@ public class BranchServiceImpl implements BranchService {
 
     @Override
     @Transactional
-    public BranchResponse toggleActive(Long id) {
-        Branch branch = branchRepository.findById(id)
-                .orElseThrow(() -> new NoSuchElementException("Branch not found with id: " + id));
+    public BranchResponse toggleActive(Long id, String tenantId) {
+        Branch branch = branchRepository.findByIdAndTenantId(id, tenantId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Branch not found"));
         
         branch.setActive(!branch.isActive());
         Branch updatedBranch = branchRepository.save(branch);
