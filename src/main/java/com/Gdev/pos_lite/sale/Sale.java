@@ -8,7 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Entity
-@Table(name = "sale")
+@Table(name = "sale", uniqueConstraints = @UniqueConstraint(name = "uk_sale_tenant_client_sale", columnNames = {"tenant_id", "client_sale_id"}))
 public class Sale {
 
     @Id
@@ -20,6 +20,12 @@ public class Sale {
 
     @Column(name = "tenant_id", length = 120)
     private String tenantId;
+
+    @Column(name = "client_sale_id", length = 36)
+    private String clientSaleId;
+
+    @Column(name = "stock_review_required", nullable = false, columnDefinition = "boolean default false")
+    private boolean stockReviewRequired;
 
     @ManyToOne
     @JoinColumn(name = "user_id")
@@ -122,6 +128,10 @@ public class Sale {
         this.cashChange = cashChange;
     }
 
+    public String getClientSaleId() { return clientSaleId; }
+    public void setClientSaleId(String clientSaleId) { this.clientSaleId = clientSaleId; }
+    public boolean isStockReviewRequired() { return stockReviewRequired; }
+    public void setStockReviewRequired(boolean stockReviewRequired) { this.stockReviewRequired = stockReviewRequired; }
     public String getTenantId() { return tenantId; }
     public void setTenantId(String tenantId) { this.tenantId = tenantId; }
     public Long getId() {
